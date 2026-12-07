@@ -17,7 +17,7 @@ const openQuota = {
 } as unknown as typeof env.PROVIDER_QUOTA;
 const deps = { env: { ...env, PROVIDER_QUOTA: openQuota }, tier: "anon" as const, waitUntil: () => {} };
 const byId = (r: DomainReport) => Object.fromEntries(r.checks.map((c) => [c.id, c])) as Record<CheckId, DomainReport["checks"][number]>;
-const outbound = (calls: string[]) => calls.filter((u) => !u.includes("challenges.cloudflare.com")).length;
+const outbound = (calls: string[]) => calls.filter((u) => new URL(u).hostname !== "challenges.cloudflare.com").length;
 
 afterEach(() => vi.restoreAllMocks());
 
