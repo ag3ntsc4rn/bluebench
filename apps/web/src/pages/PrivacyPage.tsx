@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export const PRIVACY_CONTACT = "privacy@bluebench.dev";
-export const PRIVACY_UPDATED = "12 November 2026";
+export const PRIVACY_UPDATED = "6 December 2026";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -169,12 +169,17 @@ export function PrivacyPage() {
             itself as Bluebench. The site sees requests from Cloudflare's network, not from you;
           </li>
           <li>
+            requests two small, public files that exist to be read by others: the site's security contact file
+            (/.well-known/security.txt) and, if the domain publishes one, its mail-encryption policy
+            (https://mta-sts.&lt;domain&gt;/.well-known/mta-sts.txt);
+          </li>
+          <li>
             looks up the domain's certificates on crt.sh, run by Sectigo (
             <Ext href="https://www.sectigo.com/privacy-policy">Sectigo's privacy policy</Ext>), or, when crt.sh is down, on
             SSLMate's Cert Spotter (<Ext href="https://sslmate.com/policies/privacy">SSLMate's privacy policy</Ext>).
           </li>
         </ul>
-        <p>It never scans ports or crawls beyond the home page.</p>
+        <p>It never scans ports or crawls beyond those addresses.</p>
         <p>
           <strong>Report links.</strong> Every report has its own link (bluebench.dev/domain-checker/ and the domain), so
           you can share it. Opening one runs the same check, as if you'd typed the domain in. Anyone with the link can do

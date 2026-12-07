@@ -66,6 +66,24 @@ describe("summarizeDomain", () => {
     expect(text).toContain("Grade: C (72/100)");
     expect(text.indexOf("DMARC: Fail")).toBeLessThan(text.indexOf("SPF: Pass"));
     expect(text).toContain("    Fix: Add a TXT record at _dmarc.example.com.");
+    expect(text).not.toContain("not graded");
+  });
+
+  it("puts ungraded checks in their own list after the graded ones", () => {
+    const r: DomainReport = {
+      ok: true,
+      domain: "example.com",
+      grade: "A",
+      score: 100,
+      checkedAt: "2026-12-06T18:40:00Z",
+      checks: [
+        { id: "spf", status: "pass", summary: "One valid record.", facts: [] },
+        { id: "caa", status: "warn", summary: "No CAA record.", facts: [] },
+      ],
+    };
+    const text = summarizeDomain(r);
+    expect(text.indexOf("SPF: Pass")).toBeLessThan(text.indexOf("More checks (not graded):"));
+    expect(text.indexOf("More checks (not graded):")).toBeLessThan(text.indexOf("CAA: Warning"));
   });
 });
 

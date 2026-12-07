@@ -1,4 +1,4 @@
-import { CHECK_LABELS, type ApiError, type CheckStatus, type DomainCheck, type DomainReport, type Grade } from "@bluebench/shared";
+import { CHECK_LABELS, EXTRA_CHECKS, type ApiError, type CheckStatus, type DomainCheck, type DomainReport, type Grade } from "@bluebench/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MyDomains } from "../components/MyDomains";
 import { Badge, CopyButton, Facts, WhatsThis, type Tone } from "../components/ui";
@@ -78,7 +78,9 @@ function ShareButton({ domain, grade }: { domain: string; grade: Grade }) {
 
 export function DomainReportView({ report }: { report: DomainReport }) {
   const grade = GRADE[report.grade];
-  const checks = [...report.checks].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  const sorted = [...report.checks].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  const checks = sorted.filter((c) => !EXTRA_CHECKS.has(c.id));
+  const extras = sorted.filter((c) => EXTRA_CHECKS.has(c.id));
   const when = new Date(report.checkedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   return (
     <section aria-label={`Report for ${report.domain}`} className="space-y-4 rounded-lg border border-border bg-surface p-4">
@@ -109,6 +111,21 @@ export function DomainReportView({ report }: { report: DomainReport }) {
           <CheckRow key={c.id} check={c} />
         ))}
       </ul>
+      {extras.length > 0 && (
+        <section aria-labelledby="extra-checks" className="space-y-3 border-t border-border pt-4">
+          <div>
+            <h3 id="extra-checks" className="font-medium">
+              More checks
+            </h3>
+            <p className="text-sm text-muted">Worth having, but not counted in the grade.</p>
+          </div>
+          <ul className="space-y-3">
+            {extras.map((c) => (
+              <CheckRow key={c.id} check={c} />
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }
@@ -126,7 +143,7 @@ interface DomainsPageProps {
 
 export function DomainsPage({
   heading = "Domains",
-  lead = "Get a report card for a domain's email and web security: SPF, DMARC, DKIM, DNSSEC, HTTPS, HSTS, headers and certificate expiry.",
+  lead = "Get a report card for a domain's email and web security: SPF, DMARC, DKIM, DNSSEC, HTTPS, HSTS, headers and certificate expiry, plus MTA-STS, CAA and security.txt.",
   initialDomain,
   onReport,
 }: DomainsPageProps) {
