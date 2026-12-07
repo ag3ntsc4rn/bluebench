@@ -20,7 +20,7 @@ export class BudgetExceeded extends Error {
   }
 }
 
-export const DNS_TYPES = { A: 1, CNAME: 5, MX: 15, TXT: 16, AAAA: 28, DS: 43 } as const;
+export const DNS_TYPES = { A: 1, CNAME: 5, MX: 15, TXT: 16, AAAA: 28, DS: 43, CAA: 257 } as const;
 export type DnsType = keyof typeof DNS_TYPES;
 
 export interface DnsAnswer {

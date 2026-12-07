@@ -23,9 +23,10 @@ export function mergeStatuses(prev: Statuses | null, checks: readonly Pick<Domai
 export const hasGradedChecks = (report: DomainReport) =>
   report.checks.some((c) => RANK[c.status] !== undefined && CHECK_WEIGHTS[c.id] > 0);
 
-/** Checks whose graded status went down since the last run. */
+/** Checks whose graded status went down since the last run. Ungraded checks (weight 0) never count. */
 export function worsened(prev: Statuses, checks: readonly DomainCheck[]): DomainCheck[] {
   return checks.filter((c) => {
+    if (CHECK_WEIGHTS[c.id] === 0) return false;
     const before = RANK[prev[c.id] ?? "skipped"];
     const now = RANK[c.status];
     return before !== undefined && now !== undefined && now < before;

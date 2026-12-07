@@ -17,7 +17,7 @@ const openQuota = {
 } as unknown as typeof env.PROVIDER_QUOTA;
 const deps = { env: { ...env, PROVIDER_QUOTA: openQuota }, tier: "anon" as const, waitUntil: () => {} };
 const byId = (r: DomainReport) => Object.fromEntries(r.checks.map((c) => [c.id, c])) as Record<CheckId, DomainReport["checks"][number]>;
-const outbound = (calls: string[]) => calls.filter((u) => !u.includes("challenges.cloudflare.com")).length;
+const outbound = (calls: string[]) => calls.filter((u) => new URL(u).hostname !== "challenges.cloudflare.com").length;
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -361,7 +361,7 @@ describe("runReport", () => {
     const calls = mockNet(net);
     const r = await runReport(d, deps);
     expect(outbound(calls)).toBeLessThanOrEqual(REPORT_BUDGET);
-    expect(r.checks).toHaveLength(9);
+    expect(r.checks).toHaveLength(14);
   });
 });
 
@@ -408,7 +408,7 @@ describe("POST /api/domain", () => {
     expect(first).toMatchObject({ ok: true, domain: d, grade: "A" });
     expect(first.cached).toBeUndefined();
 
-    const key = `report:v2:${await sha256Hex(d)}`;
+    const key = `report:v3:${await sha256Hex(d)}`;
     const raw = await vi.waitFor(async () => {
       const v = await env.VERDICTS.get(key);
       if (!v) throw new Error("not cached yet");
@@ -432,7 +432,7 @@ describe("POST /api/domain", () => {
     await inOneWindow();
     const d = uniq("target");
     mockNet(goodDomain(d));
-    const key = `report:v2:${await sha256Hex(d)}`;
+    const key = `report:v3:${await sha256Hex(d)}`;
     const statuses: number[] = [];
     for (let i = 0; i < 6; i++) {
       const check = await session(); // different sessions and IPs: the limit is per target

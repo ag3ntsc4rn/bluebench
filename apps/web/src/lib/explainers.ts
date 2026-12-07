@@ -21,6 +21,14 @@ export const CHECK_EXPLAINERS: Readonly<Record<CheckId, string>> = {
   headers:
     "Security headers are instructions a site sends to browsers: which scripts may run (Content-Security-Policy), whether other sites may embed it, and how much of the address to share with other sites. They limit the damage when the site has a bug such as cross-site scripting.",
   cert: "The TLS certificate proves the site is genuine and makes HTTPS work. Bluebench finds the newest one in public Certificate Transparency logs. When it expires, browsers warn visitors away, so renewal needs to be automatic.",
+  mtasts:
+    "Mail servers encrypt mail to each other only if both offer it, and an attacker on the path can quietly remove that offer. MTA-STS publishes a policy saying your mail servers always use encryption with a valid certificate, so senders that support it refuse to fall back to plain text.",
+  tlsrpt:
+    "TLS reporting asks other mail servers to send you a daily summary of failed encrypted connections to your mail servers. It's how you find a broken certificate or an MTA-STS mistake before mail starts bouncing.",
+  bimi: "BIMI lets supporting inboxes show your logo next to your mail. Inboxes only show it when DMARC blocks spoofing (quarantine or reject); Gmail and Apple Mail also want a mark certificate that proves you own the logo.",
+  caa: "A CAA record lists the certificate authorities allowed to issue certificates for your domain. The rest must refuse, which makes it harder for someone to get a certificate for your site from a less careful CA.",
+  securitytxt:
+    "security.txt is a small file at /.well-known/security.txt (RFC 9116) that tells people who find a security problem how to report it to you. Without it, reports often go to a general inbox or nowhere.",
 };
 
 /** Authentication results in the email header analyzer: what each one says about this message. */

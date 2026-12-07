@@ -1,4 +1,4 @@
-import { CHECK_LABELS, KIND_LABELS, SOURCE_LABELS, type DomainReport, type Extracted, type LookupResponse, type SourceStatus } from "@bluebench/shared";
+import { CHECK_LABELS, EXTRA_CHECKS, KIND_LABELS, SOURCE_LABELS, type DomainReport, type Extracted, type LookupResponse, type SourceStatus } from "@bluebench/shared";
 import type { HeaderAnalysis } from "./email-headers";
 import type { Finding } from "./findings";
 import { formatUtc, sortFindings } from "./findings";
@@ -85,9 +85,16 @@ const ORDER = { fail: 0, warn: 1, pass: 2, info: 3, skipped: 4 } as const;
 
 export function summarizeDomain(r: DomainReport): string {
   const lines = [`Domain report: ${r.domain}`, `Grade: ${r.grade} (${r.score}/100)`, ""];
-  for (const c of [...r.checks].sort((a, b) => ORDER[a.status] - ORDER[b.status])) {
+  const sorted = [...r.checks].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  const extras = sorted.filter((c) => EXTRA_CHECKS.has(c.id));
+  const push = (c: DomainReport["checks"][number]) => {
     lines.push(`- ${CHECK_LABELS[c.id]}: ${CHECK_WORD[c.status]}. ${c.summary}`);
     if (c.fix) lines.push(`    Fix: ${c.fix}`);
+  };
+  sorted.filter((c) => !EXTRA_CHECKS.has(c.id)).forEach(push);
+  if (extras.length > 0) {
+    lines.push("", "More checks (not graded):");
+    extras.forEach(push);
   }
   lines.push("", `Checked ${formatUtc(Date.parse(r.checkedAt))}, ${FOOTER}.`);
   return lines.join("\n");

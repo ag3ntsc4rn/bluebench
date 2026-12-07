@@ -5,6 +5,7 @@ import type { Env } from "../env.ts";
 import type { Tier } from "../quota.ts";
 import { redact, restore } from "../redact.ts";
 import { certCheck } from "./cert.ts";
+import { bimiCheck, caaCheck, mtaStsCheck, securityTxtCheck, tlsRptCheck } from "./extra.ts";
 import { dkimCheck, dmarcCheck, dnssecCheck, getMx, mxCheck, spfCheck, spfSendsNoMail } from "./email.ts";
 import { headersCheck, hstsCheck, httpsCheck, probeWeb } from "./web.ts";
 
@@ -65,7 +66,7 @@ export async function runReport(domain: string, deps: ReportDeps): Promise<Domai
     summary: `Not checked: Bluebench runs inside ${deps.selfZone}'s own Cloudflare zone, and Cloudflare won't let it fetch its own site. Check from outside, e.g. curl -I https://${domain}/`,
     facts: [],
   };
-  const web = (judge: (w: Awaited<ReturnType<typeof probeWeb>>) => Check) => () =>
+  const web = (judge: (w: Awaited<ReturnType<typeof probeWeb>>) => Check | Promise<Check>) => () =>
     webP ? webP.then(judge) : Promise.resolve(notFromInside);
 
   // The cert check also hands back the certificate it judged; it goes on the report, not in the check.
@@ -92,11 +93,25 @@ export async function runReport(domain: string, deps: ReportDeps): Promise<Domai
     ).map(async ([id, run]) => ({ id, ...(await guarded(run)) })),
   );
 
+  // Ungraded extras run only now, on whatever budget the graded checks left, so they never take theirs.
+  const dmarcStatus = entries.find((c) => c.id === "dmarc")!.status;
+  const extras = await Promise.all(
+    (
+      [
+        ["mtasts", () => mxP.then((mx) => mtaStsCheck(r, budget, domain, mx.hosts))],
+        ["tlsrpt", async () => tlsRptCheck(r, domain, await receivesMail)],
+        ["bimi", () => bimiCheck(r, domain, dmarcStatus)],
+        ["caa", () => caaCheck(r, domain)],
+        ["securitytxt", web((w) => securityTxtCheck(r, budget, domain, w, now))],
+      ] as [CheckId, () => Promise<Check>][]
+    ).map(async ([id, run]) => ({ id, ...(await guarded(run)) })),
+  );
+
   return {
     ok: true,
     domain,
     ...gradeChecks(entries),
-    checks: entries,
+    checks: [...entries, ...extras],
     checkedAt: new Date(now).toISOString(),
     ...(certificate && { certificate }),
   };
@@ -106,7 +121,7 @@ const inflight = new Map<string, Promise<DomainReport>>();
 
 /** Cached for an hour under a hashed key; concurrent requests for the same domain share one run. */
 export async function domainReport(domain: string, deps: ReportDeps): Promise<DomainReport> {
-  const key = `report:v2:${await sha256Hex(domain)}`;
+  const key = `report:v3:${await sha256Hex(domain)}`;
   const cached = await deps.env.VERDICTS.get<DomainReport>(key, "json").catch(() => null);
   if (cached) return { ...restore(cached, domain), domain, cached: true };
 
@@ -126,5 +141,5 @@ export async function domainReport(domain: string, deps: ReportDeps): Promise<Do
 
 /** True when a cached report exists, so the per-target limit needn't be spent. */
 export async function hasCachedReport(env: Env, domain: string): Promise<boolean> {
-  return (await env.VERDICTS.get(`report:v2:${await sha256Hex(domain)}`).catch(() => null)) !== null;
+  return (await env.VERDICTS.get(`report:v3:${await sha256Hex(domain)}`).catch(() => null)) !== null;
 }

@@ -62,6 +62,29 @@ describe("DomainReportView", () => {
   });
 });
 
+describe("DomainReportView with ungraded checks", () => {
+  const withExtras: DomainReport = {
+    ...report,
+    checks: [
+      ...report.checks,
+      { id: "caa", status: "fail", summary: "CAA blocks everyone.", facts: [] },
+      { id: "securitytxt", status: "pass", summary: "Publishes a security contact.", facts: [] },
+    ],
+  };
+  const html = text(renderToString(<DomainReportView report={withExtras} />));
+
+  it("lists them after every graded check, under a heading that says they aren't graded", () => {
+    const heading = html.indexOf(">More checks<");
+    expect(heading).toBeGreaterThan(html.indexOf("Couldn't check certificates this time."));
+    expect(html.indexOf("CAA blocks everyone.")).toBeGreaterThan(heading); // a failing extra doesn't jump the graded list
+    expect(html).toContain("not counted in the grade");
+  });
+
+  it("leaves the section out when a cached report predates them", () => {
+    expect(text(renderToString(<DomainReportView report={report} />))).not.toContain(">More checks<");
+  });
+});
+
 describe("DomainReportView explanations", () => {
   it("offers a collapsed \"What's this?\" on every check", () => {
     const html = text(renderToString(<DomainReportView report={report} />));
