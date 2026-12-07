@@ -1,7 +1,7 @@
 import { vi } from "vitest";
 import { RSA2048_SPKI } from "./keys.ts";
 
-const TYPE_NUM = { A: 1, CNAME: 5, MX: 15, TXT: 16, AAAA: 28 } as const;
+const TYPE_NUM = { A: 1, CNAME: 5, MX: 15, TXT: 16, AAAA: 28, CAA: 257 } as const;
 type RType = keyof typeof TYPE_NUM;
 
 export interface Zone {
@@ -10,6 +10,8 @@ export interface Zone {
   MX?: string[];
   /** Unquoted strings; the fake DoH quotes them like a real resolver. */
   TXT?: string[];
+  /** As the DoH JSON API gives them, e.g. `0 issue "letsencrypt.org"`. */
+  CAA?: string[];
   /** DNSSEC-validated (AD flag). */
   ad?: boolean;
   /** Answer SERVFAIL for every type, like a resolver does for broken DNSSEC. */
@@ -19,6 +21,8 @@ export interface Zone {
 export interface Site {
   status?: number;
   headers?: Record<string, string>;
+  /** Default: "<html></html>". */
+  body?: string;
 }
 
 export interface FakeNet {
@@ -66,7 +70,7 @@ export function mockNet(net: FakeNet) {
     if (handled) return handled;
     const site = net.sites?.[url.href];
     if (!site) throw new TypeError("connection refused");
-    return new Response("<html></html>", { status: site.status ?? 200, headers: site.headers ?? {} });
+    return new Response(site.body ?? "<html></html>", { status: site.status ?? 200, headers: site.headers ?? {} });
   });
   return calls;
 }

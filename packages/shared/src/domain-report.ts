@@ -14,7 +14,10 @@ export function canonicalDomain(input: string): string | null {
   return normalizeDomain(host);
 }
 
-export type CheckId = "mx" | "spf" | "dmarc" | "dkim" | "dnssec" | "https" | "hsts" | "headers" | "cert";
+export type CheckId =
+  | "mx" | "spf" | "dmarc" | "dkim" | "dnssec" | "https" | "hsts" | "headers" | "cert"
+  // Shown on the card but not graded (weight 0); see EXTRA_CHECKS.
+  | "mtasts" | "tlsrpt" | "bimi" | "caa" | "securitytxt";
 
 export const CHECK_LABELS: Readonly<Record<CheckId, string>> = {
   mx: "Mail servers (MX)",
@@ -26,6 +29,11 @@ export const CHECK_LABELS: Readonly<Record<CheckId, string>> = {
   hsts: "HSTS",
   headers: "Security headers",
   cert: "Certificate",
+  mtasts: "MTA-STS",
+  tlsrpt: "TLS reporting (TLS-RPT)",
+  bimi: "BIMI",
+  caa: "CAA",
+  securitytxt: "security.txt",
 };
 
 /**
@@ -72,7 +80,18 @@ export const CHECK_WEIGHTS: Readonly<Record<CheckId, number>> = {
   hsts: 10,
   headers: 10,
   cert: 10,
+  mtasts: 0,
+  tlsrpt: 0,
+  bimi: 0,
+  caa: 0,
+  securitytxt: 0,
 };
+
+/**
+ * Checks shown on the card but not counted in the grade (weight 0). They run after the graded checks,
+ * on the request budget left over, so on a domain whose graded checks need most of it they may be skipped.
+ */
+export const EXTRA_CHECKS: ReadonlySet<CheckId> = new Set(["mtasts", "tlsrpt", "bimi", "caa", "securitytxt"]);
 
 const CREDIT: Partial<Record<CheckStatus, number>> = { pass: 1, warn: 0.5, fail: 0 };
 
